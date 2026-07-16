@@ -6,6 +6,8 @@ import {
     PluginSettingTab,
     Setting,
     TFile,
+    requireApiVersion,
+    type SettingDefinitionItem,
 } from "obsidian";
 
 // Define the settings interface and enum for display text mode
@@ -319,6 +321,64 @@ class URIConverterSettingTab extends PluginSettingTab {
     constructor(app: App, plugin: URIConverter) {
         super(app, plugin);
         this.plugin = plugin;
+    }
+
+    getSettingDefinitions(): SettingDefinitionItem[] {
+        if (!requireApiVersion("1.13.0")) {
+            return [];
+        }
+
+        return [
+            {
+                name: "UID field in frontmatter",
+                desc: "Specify the field name used for UID in the frontmatter of your notes.",
+                render: (setting) => {
+                    setting.addText((text) =>
+                        text
+                            .setPlaceholder("Enter UID field name")
+                            .setValue(this.plugin.settings.uidFieldName)
+                            .onChange(async (value) => {
+                                this.plugin.settings.uidFieldName =
+                                    value.trim() || "uuid";
+                                await this.plugin.saveSettings();
+                            })
+                    );
+                },
+            },
+            {
+                name: "Enforce vault name matching",
+                desc: "Only convert URIs that point to the current vault.",
+                control: {
+                    type: "toggle",
+                    key: "enforceVaultName",
+                    defaultValue: DEFAULT_SETTINGS.enforceVaultName,
+                },
+            },
+            {
+                name: "Display text handling",
+                desc: "Choose how to handle display text when converting Markdown links.",
+                control: {
+                    type: "dropdown",
+                    key: "displayTextMode",
+                    defaultValue: DEFAULT_SETTINGS.displayTextMode,
+                    options: {
+                        [DisplayTextMode.Always]: "Always include display text",
+                        [DisplayTextMode.OnlyIfDifferent]:
+                            "Only include if different from note name",
+                        [DisplayTextMode.Never]: "Never include display text",
+                    },
+                },
+            },
+            {
+                name: "Debug mode",
+                desc: "Enable console logging for debugging purposes.",
+                control: {
+                    type: "toggle",
+                    key: "debugMode",
+                    defaultValue: DEFAULT_SETTINGS.debugMode,
+                },
+            },
+        ];
     }
 
     display(): void {
